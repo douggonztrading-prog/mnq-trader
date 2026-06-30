@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Douglas MNQ Trader</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0b0e17;color:#c9cdd4;font-family:'Courier New',monospace;font-size:12px;min-height:100vh}
+.topbar{background:#0f1420;border-bottom:1px solid #1e2535;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:100}
+.logo{color:#4a9eff;font-size:13px;letter-spacing:2px;font-weight:bold}
+.tabs{display:flex;gap:2px;flex-wrap:wrap}
+.tab{padding:5px 12px;background:none;border:none;color:#667;cursor:pointer;font-family:'Courier New',monospace;font-size:11px;letter-spacing:1px;border-bottom:2px solid transparent;transition:all .15s}
+.tab.active{color:#4a9eff;border-bottom-color:#4a9eff}
+.tab:hover{color:#aaa}
+.ticker{font-size:11px;color:#556}
+.ticker span{color:#22c55e;margin-left:6px}
+.content{padding:12px 16px;max-width:1200px;margin:0 auto;width:100%}
+
+/* SHARED */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:#0f1420;border:1px solid #1e2535;padding:10px 12px;border-radius:3px}
+.kpi-label{font-size:9px;color:#445;letter-spacing:1px;text-transform:uppercase;margin-bottom:3px}
+.kpi-val{font-size:20px;font-weight:bold}
+.kpi-sub{font-size:9px;color:#556;margin-top:2px}
+.green{color:#22c55e}.red{color:#ef4444}.blue{color:#4a9eff}.yellow{color:#f59e0b}.gray{color:#667}
+.card{background:#0f1420;border:1px solid #1e2535;border-radius:3px;padding:14px;margin-bottom:10px}
+.card-title{font-size:9px;color:#4a9eff;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #1e2535;display:flex;align-items:center;gap:8px}
+.section-hdr{font-size:9px;color:#4a9eff;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;margin-top:12px;padding-bottom:4px;border-bottom:1px solid #1e2535}
+.info-box{background:#0d1018;border:1px solid #1e2535;border-left:2px solid #4a9eff;padding:8px 12px;border-radius:2px;font-size:10px;color:#778;margin-bottom:10px;line-height:1.6}
+.warn-box{background:#2d1f00;border:1px solid #d97706;border-left:2px solid #f59e0b;padding:8px 12px;border-radius:2px;font-size:10px;color:#fcd34d;margin-bottom:10px;line-height:1.6}
+.chart-wrap{background:#0f1420;border:1px solid #1e2535;padding:10px;margin-bottom:12px;border-radius:3px}
+.chart-title{font-size:9px;color:#445;letter-spacing:1px;margin-bottom:8px;text-transform:uppercase}
+.chart-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+.tbl-wrap{background:#0f1420;border:1px solid #1e2535;border-radius:3px;margin-bottom:12px;overflow:hidden}
+.tbl-header{padding:8px 12px;border-bottom:1px solid #1e2535;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.tbl-title{font-size:9px;color:#445;letter-spacing:1px;text-transform:uppercase}
+.tbl-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:10px}
+th{padding:6px 10px;color:#445;font-size:8px;letter-spacing:1px;text-align:left;border-bottom:1px solid #1a2030;background:#0d1018;white-space:nowrap}
+td{padding:5px 10px;border-bottom:1px solid #0d1018;white-space:nowrap}
+tr:hover td{background:#111827}
+tr:last-child td{border-bottom:none}
+.badge{display:inline-block;padding:1px 6px;border-radius:2px;font-size:9px;font-weight:bold}
+.badge-tp{background:#052e16;color:#22c55e;border:1px solid #16a34a}
+.badge-tr{background:#0c1a3d;color:#60a5fa;border:1px solid #2563eb}
+.badge-be{background:#2d1f00;color:#f59e0b;border:1px solid #d97706}
+.badge-sl{background:#2d0808;color:#ef4444;border:1px solid #dc2626}
+
+/* FORMS */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.fg{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
+.fg label{font-size:9px;color:#445;letter-spacing:1px;text-transform:uppercase}
+.fg input,.fg select,.fg textarea{background:#0d1018;border:1px solid #1e2535;color:#c9cdd4;padding:5px 8px;font-family:'Courier New',monospace;font-size:11px;border-radius:2px;outline:none;width:100%}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:#4a9eff}
+.fg textarea{resize:vertical;min-height:50px;line-height:1.5}
+.btn{background:#4a9eff;color:#0a0e1a;border:none;padding:6px 14px;font-family:'Courier New',monospace;font-size:10px;font-weight:bold;letter-spacing:1px;cursor:pointer;border-radius:2px}
+.btn:hover{background:#6ab5ff}
+.btn-ghost{background:none;border:1px solid #1e2535;color:#667;padding:5px 10px;font-family:'Courier New',monospace;font-size:9px;cursor:pointer;border-radius:2px}
+.btn-ghost:hover{border-color:#4a9eff;color:#4a9eff}
+.btn-danger{background:none;border:1px solid #dc2626;color:#ef4444;padding:3px 7px;font-size:9px;font-family:'Courier New',monospace;cursor:pointer;border-radius:2px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+/* BAND */
+.band-row{background:#0f1420;border:1px solid #1e2535;padding:10px 14px;margin-bottom:12px;border-radius:3px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.band-track{background:#1e2535;height:6px;border-radius:3px;flex:2;position:relative;min-width:120px}
+.band-fill{height:100%;border-radius:3px;transition:width .5s}
+.band-ptr{position:absolute;top:-4px;width:2px;height:14px;background:white;transition:left .5s;transform:translateX(-50%)}
+
+/* JOURNAL */
+.conf-card{background:#0d1018;border:1px solid #1e2535;border-radius:2px;padding:10px 12px;margin-bottom:6px;transition:all .15s}
+.conf-card.yes{border-left:3px solid #22c55e;border-color:#16a34a}
+.conf-card.no{border-left:3px solid #ef4444;border-color:#dc2626}
+.conf-card-inner{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.conf-label{font-size:10px;font-weight:bold;letter-spacing:.5px;margin-bottom:2px}
+.conf-desc{font-size:9px;color:#556;line-height:1.4}
+.conf-hint{font-size:8px;color:#334;margin-top:2px;font-style:italic}
+.yn-btns{display:flex;gap:4px;flex-shrink:0}
+.yn-btn{padding:5px 10px;background:#0d1018;border:1px solid #1e2535;color:#556;cursor:pointer;font-family:'Courier New',monospace;font-size:10px;border-radius:2px;font-weight:bold;transition:all .15s}
+.yn-btn.yes{background:#052e16;border-color:#22c55e;color:#22c55e}
+.yn-btn.no{background:#2d0808;border-color:#dc2626;color:#ef4444}
+.score-box{padding:14px;background:#0a0d16;border-radius:3px;text-align:center;margin-top:12px}
+.score-big{font-size:44px;font-weight:bold;letter-spacing:-2px}
+.emotion-grid{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.emo-btn{padding:3px 9px;background:#0d1018;border:1px solid #1e2535;color:#556;cursor:pointer;font-family:'Courier New',monospace;font-size:9px;border-radius:10px;transition:all .15s}
+.emo-btn.pos{background:#052e16;color:#22c55e;border-color:#16a34a}
+.emo-btn.neg{background:#2d0808;color:#ef4444;border-color:#dc2626}
+.emo-btn.neu{background:#0c1a3d;color:#60a5fa;border-color:#2563eb}
+.je{background:#0f1420;border:1px solid #1e2535;border-radius:3px;padding:10px 12px;margin-bottom:6px;cursor:pointer;transition:all .15s}
+.je:hover{border-color:#4a9eff}
+.je-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;flex-wrap:wrap;gap:4px}
+.je-tags{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.tag{font-size:8px;padding:1px 5px;border-radius:2px;background:#1e2535;color:#667}
+.mini-stats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ms{display:inline-flex;flex-direction:column;align-items:center;padding:6px 10px;background:#0f1420;border:1px solid #1e2535;border-radius:2px}
+.ms-val{font-size:15px;font-weight:bold}
+.ms-lbl{font-size:8px;color:#445;letter-spacing:1px;margin-top:2px}
+
+/* FRANJA */
+.franja-card{background:#0f1420;border:1px solid #1e2535;border-radius:3px;padding:12px;margin-bottom:8px}
+.franja-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:5px;margin-bottom:8px}
+.fkpi{background:#0d1018;padding:5px 7px;border-radius:2px;text-align:center}
+.fkpi-l{font-size:7px;color:#445;letter-spacing:1px;text-transform:uppercase;margin-bottom:1px}
+.fkpi-v{font-size:13px;font-weight:bold}
+.dist-bar{display:flex;height:6px;border-radius:2px;overflow:hidden;gap:1px}
+.dist-seg{height:100%;min-width:2px}
+.scenario-row.active td{background:#111827;border-left:2px solid #4a9eff}
+
+@media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}.grid5{grid-template-columns:repeat(3,1fr)}.topbar{padding:6px 10px}.content{padding:8px 10px}.tab{font-size:9px;padding:4px 8px}.kpi-val{font-size:16px}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">MNQ TRADER <span style="color:#334;font-size:9px;margin-left:6px">DOUGLAS · 2C</span></div>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard')">DASHBOARD</button>
+    <button class="tab" onclick="showTab('journal')">JOURNAL</button>
+    <button class="tab" onclick="showTab('trades')">TRADES</button>
+    <button class="tab" onclick="showTab('analisis')">ANÁLISIS</button>
+    <button class="tab" onclick="showTab('stress')">STRESS TEST</button>
+  </div>
+  <div class="ticker">MNQ <span id="livePrice">29,631</span></div>
+</div>
+<div class="content" id="content"></div>
+
+<script>
+// ── CONSTANTS ──
+const SL_USD=-100,BE_USD=0,TR_USD=80,TP_USD=200;
+const MONTHLY=84,DAILY=4;
+const TRADES_KEY='mnq_trades_v3';
+const JOURNAL_KEY='mnq_journal_v2';
+
+const FRANJAS=[
+  {id:'apertura',name:'Apertura',time:'08:30–10:00',color:'#f59e0b',desde:'08:30',hasta:'10:00'},
+  {id:'media',name:'Media mañana',time:'10:00–11:30',color:'#4a9eff',desde:'10:00',hasta:'11:30'},
+  {id:'mediodia',name:'Medio día',time:'11:30–13:00',color:'#a78bfa',desde:'11:30',hasta:'13:00'},
+  {id:'power',name:'Power hour',time:'13:00–15:00',color:'#22c55e',desde:'13:00',hasta:'15:00'},
+];
+
+const CONFLUENCIAS=[
+  {id:'c1',label:'C1 — EMA Cross activo',pregunta:'¿La EMA 9 está cruzando la EMA 20 en la dirección del trade?',hint:'Long: 9 cruza 20 al alza / Short: 9 cruza 20 a la baja'},
+  {id:'c2',label:'C2 — Continuación EMA',pregunta:'¿Las EMAs 9, 20 y 50 están ordenadas en la dirección?',hint:'Long: 9>20>50 / Short: 9<20<50'},
+  {id:'c3',label:'C3 — VWAP alineado',pregunta:'¿El precio está del lado correcto del VWAP?',hint:'Long: precio > VWAP / Short: precio < VWAP'},
+  {id:'c4',label:'C4 — Tendencia macro',pregunta:'¿La tendencia del día apoya la dirección del trade?',hint:'Tendencia definida desde apertura o desde CHoCH claro'},
+  {id:'c5',label:'C5 — Momentum 200seg',pregunta:'¿El gráfico de 200seg muestra momentum limpio en esa dirección?',hint:'EMAs alineadas en 200seg, sin cruces recientes en contra'},
+];
+
+const EMOCIONES_PRE=[
+  {l:'Enfocado',t:'pos'},{l:'Confiado',t:'pos'},{l:'Tranquilo',t:'pos'},{l:'Motivado',t:'pos'},
+  {l:'Ansioso',t:'neg'},{l:'Nervioso',t:'neg'},{l:'Impaciente',t:'neg'},{l:'Cansado',t:'neg'},
+  {l:'Frustrado',t:'neg'},{l:'Neutral',t:'neu'},
+];
+const EMOCIONES_POST=[
+  {l:'Satisfecho',t:'pos'},{l:'En control',t:'pos'},{l:'Disciplinado',t:'pos'},
+  {l:'Frustrado',t:'neg'},{l:'Arrepentido',t:'neg'},{l:'FOMO',t:'neg'},{l:'Impulsivo',t:'neg'},
+  {l:'Neutral',t:'neu'},
+];
+
+// ── STATE ──
+const SEED=[
+  {id:1,fecha:'22/06',hora:'09:15',dir:'Short',entrada:29623,resultado:'Target',mae:15,mfe:447,score:4,c1:0,c2:1,c3:1,c4:1,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:2,fecha:'22/06',hora:'09:30',dir:'Long',entrada:29734,resultado:'BE',mae:10,mfe:38,score:3,c1:0,c2:1,c3:1,c4:1,c5:0,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:3,fecha:'22/06',hora:'09:45',dir:'Long',entrada:29740,resultado:'Target',mae:5,mfe:201,score:5,c1:1,c2:1,c3:1,c4:1,c5:1,tipo:'EMA Cross',cuenta:'Paper',contratos:2},
+  {id:4,fecha:'22/06',hora:'10:30',dir:'Long',entrada:29820,resultado:'Trailing',mae:8,mfe:89,score:4,c1:1,c2:1,c3:1,c4:1,c5:0,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:5,fecha:'22/06',hora:'11:00',dir:'Long',entrada:29855,resultado:'Trailing',mae:12,mfe:95,score:3,c1:0,c2:1,c3:1,c4:1,c5:0,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:6,fecha:'24/06',hora:'08:30',dir:'Short',entrada:29980,resultado:'Target',mae:8,mfe:180,score:5,c1:1,c2:1,c3:1,c4:1,c5:1,tipo:'EMA Cross',cuenta:'Paper',contratos:2},
+  {id:7,fecha:'24/06',hora:'09:15',dir:'Short',entrada:29920,resultado:'Target',mae:5,mfe:155,score:4,c1:0,c2:1,c3:1,c4:1,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:8,fecha:'24/06',hora:'10:00',dir:'Short',entrada:29870,resultado:'Target',mae:10,mfe:165,score:4,c1:1,c2:1,c3:1,c4:0,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:9,fecha:'24/06',hora:'10:45',dir:'Short',entrada:29810,resultado:'Trailing',mae:15,mfe:95,score:3,c1:0,c2:1,c3:1,c4:1,c5:0,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:10,fecha:'24/06',hora:'11:30',dir:'Short',entrada:29760,resultado:'Trailing',mae:12,mfe:110,score:4,c1:1,c2:1,c3:1,c4:0,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:11,fecha:'24/06',hora:'12:15',dir:'Short',entrada:29700,resultado:'BE',mae:18,mfe:42,score:2,c1:0,c2:0,c3:1,c4:1,c5:0,tipo:'Solo Trigger',cuenta:'Paper',contratos:2},
+  {id:12,fecha:'24/06',hora:'13:00',dir:'Short',entrada:29650,resultado:'Target',mae:9,mfe:140,score:4,c1:1,c2:1,c3:1,c4:0,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:13,fecha:'25/06',hora:'08:30',dir:'Short',entrada:29743,resultado:'Target',mae:30,mfe:447,score:4,c1:0,c2:1,c3:1,c4:1,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:14,fecha:'25/06',hora:'11:30',dir:'Short',entrada:29722,resultado:'Target',mae:12,mfe:134,score:2,c1:0,c2:0,c3:1,c4:0,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:15,fecha:'25/06',hora:'13:45',dir:'Short',entrada:29737,resultado:'BE',mae:5,mfe:38,score:2,c1:1,c2:0,c3:0,c4:0,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:16,fecha:'25/06',hora:'14:00',dir:'Short',entrada:29736,resultado:'Trailing',mae:0,mfe:105,score:3,c1:0,c2:1,c3:1,c4:0,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:17,fecha:'26/06',hora:'09:00',dir:'Long',entrada:29463,resultado:'Target',mae:39,mfe:201,score:5,c1:1,c2:1,c3:1,c4:1,c5:1,tipo:'EMA Cross',cuenta:'Paper',contratos:2},
+  {id:18,fecha:'26/06',hora:'10:15',dir:'Short',entrada:29430,resultado:'SL',mae:75,mfe:24,score:2,c1:1,c2:0,c3:0,c4:0,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:19,fecha:'26/06',hora:'10:30',dir:'Long',entrada:29592,resultado:'Trailing',mae:23,mfe:125,score:4,c1:0,c2:1,c3:1,c4:1,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:20,fecha:'26/06',hora:'11:30',dir:'Long',entrada:29586,resultado:'BE',mae:2,mfe:56,score:3,c1:0,c2:1,c3:1,c4:0,c5:1,tipo:'Continuacion',cuenta:'Paper',contratos:2},
+  {id:21,fecha:'30/06',hora:'08:45',dir:'Long',entrada:30290,resultado:'Target',mae:10,mfe:100,score:4,c1:1,c2:1,c3:1,c4:1,c5:1,tipo:'EMA Cross',cuenta:'LucidFlex Eval',contratos:2},
+  {id:22,fecha:'30/06',hora:'09:00',dir:'Long',entrada:30330,resultado:'Trailing',mae:15,mfe:80,score:4,c1:0,c2:1,c3:1,c4:1,c5:1,tipo:'Continuacion',cuenta:'LucidFlex Eval',contratos:2},
+  {id:23,fecha:'30/06',hora:'09:06',dir:'Long',entrada:30365,resultado:'SL',mae:50,mfe:5,score:2,c1:0,c2:1,c3:1,c4:1,c5:0,tipo:'Continuacion',cuenta:'LucidFlex Eval',contratos:2},
+];
+
+let trades=loadLS(TRADES_KEY,SEED);
+let journals=loadLS(JOURNAL_KEY,[]);
+let activeTab='dashboard';
+let charts={};
+let conf=[null,null,null,null,null];
+let emoPre=new Set(),emoPost=new Set();
+let journalMode='pre';
+let editingTradeId=null;
+let editingJournalId=null;
+let dashFilter='all';
+let tradesSort='newest'; // 'pre' | 'post' | 'history'
+
+function loadLS(key,def){try{const d=localStorage.getItem(key);return d?JSON.parse(d):[...def]}catch(e){return[...def]}}
+function saveLS(key,data){try{localStorage.setItem(key,JSON.stringify(data))}catch(e){}}
+function nextTradeId(){return trades.length?Math.max(...trades.map(t=>t.id))+1:1}
+function nextJournalId(){return journals.length?Math.max(...journals.map(j=>j.id||0))+1:1}
+
+// ── CALCULATIONS ──
+function usd(t){const c=t.contratos||2;if(t.resultado==='Target')return TP_USD*c;if(t.resultado==='Trailing')return TR_USD*c;if(t.resultado==='SL')return SL_USD*c;return 0}
+function horaMin(h){const[hh,mm]=(h||'09:00').split(':').map(Number);return hh*60+(mm||0)}
+function getFranja(h){const m=horaMin(h);if(m<horaMin('10:00'))return'apertura';if(m<horaMin('11:30'))return'media';if(m<horaMin('13:00'))return'mediodia';return'power'}
+
+
+function avgContratos(arr){
+  if(!arr.length)return 2;
+  const sum=arr.reduce((s,t)=>s+(t.contratos||2),0);
+  return sum/arr.length;
+}
+
+function calcStats(arr){
+  const n=arr.length;if(!n)return{n:0,tp:0,tr:0,be:0,sl:0,total:0,slPct:0,tpPct:0,maeProm:0,maeMax:0,mfeProm:0,exp:0,sharpe:0,sharpeMensual:0,stdDev:0,avgCont:2};
+  const tp=arr.filter(t=>t.resultado==='Target').length,tr=arr.filter(t=>t.resultado==='Trailing').length,be=arr.filter(t=>t.resultado==='BE').length,sl=arr.filter(t=>t.resultado==='SL').length;
+  const total=arr.reduce((s,t)=>s+usd(t),0);
+  const maes=arr.filter(t=>t.mae!=null).map(t=>t.mae),mfes=arr.filter(t=>t.mfe!=null).map(t=>t.mfe);
+  const exp=total/n;
+  const usdArr=arr.map(t=>usd(t));
+  const variance=usdArr.reduce((s,v)=>s+Math.pow(v-exp,2),0)/n;
+  const stdDev=Math.sqrt(variance);
+  const sharpe=stdDev>0?exp/stdDev:0;
+  const sharpeMensual=sharpe*Math.sqrt(MONTHLY);
+  const avgCont=avgContratos(arr);
+  return{n,tp,tr,be,sl,total,slPct:sl/n,tpPct:tp/n,maeProm:maes.length?maes.reduce((a,b)=>a+b)/maes.length:0,maeMax:maes.length?Math.max(...maes):0,mfeProm:mfes.length?mfes.reduce((a,b)=>a+b)/mfes.length:0,exp,sharpe,sharpeMensual,stdDev,avgCont};
+}
+
+function getBand(p){
+  if(p<.20)return{name:'ELITE',color:'#22c55e',bg:'#052e16',border:'#16a34a',desc:'SL < 20% — Operar con máxima confianza'};
+  if(p<.30)return{name:'MUY BUENO',color:'#4ade80',bg:'#0f2710',border:'#22c55e',desc:'SL 20–30% — Sistema sólido, continuar normal'};
+  if(p<.38)return{name:'BUENO',color:'#86efac',bg:'#132008',border:'#86efac',desc:'SL 30–38% — Viable, no escalar aún'};
+  if(p<.44)return{name:'REGULAR',color:'#f59e0b',bg:'#2d1f00',border:'#f59e0b',desc:'SL 38–44% — Alerta: revisar filtros'};
+  if(p<.48)return{name:'PESIMISTA',color:'#ef4444',bg:'#2d0808',border:'#ef4444',desc:'SL 44–48% — Pausar y revisar'};
+  return{name:'NUCLEAR',color:'#f87171',bg:'#1f0505',border:'#991b1b',desc:'SL > 48% — Stop total'};
+}
+
+function calcBreak(st){
+  if(!st.n)return .56;
+  const ac=st.avgCont||2;
+  const pT=st.tp/st.n,pR=st.tr/st.n,pB=st.be/st.n,d=pT+pR+pB||1;
+  for(let s=0;s<=MONTHLY;s++){const r=MONTHLY-s,mT=Math.round(r*pT/d),mR=Math.round(r*pR/d),mB=Math.max(0,r-mT-mR);if(mT*TP_USD*ac+mR*TR_USD*ac+mB*BE_USD+s*SL_USD*ac<=0)return s/MONTHLY}
+  return 1;
+}
+
+function fmt(v){return(v>=0?'+$':'-$')+Math.abs(Math.round(v)).toLocaleString()}
+function pct(v){return(v*100).toFixed(1)+'%'}
+function destroyCharts(){Object.values(charts).forEach(c=>{try{c.destroy()}catch(e){}});charts={}}
+
+// ── NAVIGATION ──
+function showTab(tab){
+  activeTab=tab;
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['dashboard','journal','trades','analisis','stress'][i]===tab));
+  render();
+}
+
+
+function getCuentasUnicas(){
+  const set=new Set(trades.map(t=>t.cuenta||'Paper'));
+  return[...set];
+}
+function getFilteredTrades(){
+  if(dashFilter==='all')return trades;
+  return trades.filter(t=>(t.cuenta||'Paper')===dashFilter);
+}
+function setDashFilter(f){dashFilter=f;render()}
+
+function render(){
+  destroyCharts();
+  const st=calcStats(getFilteredTrades());
+  const el=document.getElementById('content');
+  if(activeTab==='dashboard')el.innerHTML=rDashboard(st);
+  else if(activeTab==='journal')el.innerHTML=rJournal();
+  else if(activeTab==='trades')el.innerHTML=rTrades();
+  else if(activeTab==='analisis')el.innerHTML=rAnalisis(st);
+  else el.innerHTML=rStress(st);
+  if(activeTab==='dashboard')setTimeout(()=>iDash(st),50);
+  else if(activeTab==='analisis')setTimeout(()=>iAnalisis(),50);
+  else if(activeTab==='stress')setTimeout(()=>iStress(st),50);
+}
+
+// ── DASHBOARD ──
+function rDashboard(st){
+  const band=getBand(st.slPct),bPct=calcBreak(st),margin=bPct-st.slPct;
+  const addSL=Math.max(0,Math.round(margin*st.n)),quinc=st.total*.9/2,ptr=Math.min(st.slPct*100,99);
+  const cuentas=getCuentasUnicas();
+  const filterBtns=`<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px">
+    <button class="btn-ghost" style="${dashFilter==='all'?'border-color:#4a9eff;color:#4a9eff;background:#0c1a3d':''}" onclick="setDashFilter('all')">TODAS (${trades.length})</button>
+    ${cuentas.map(c=>{
+      const n=trades.filter(t=>(t.cuenta||'Paper')===c).length;
+      const isPA=c.includes('PA');
+      const isEval=c.includes('Eval');
+      const color=isPA?'#22c55e':isEval?'#f59e0b':'#667';
+      return`<button class="btn-ghost" style="${dashFilter===c?`border-color:${color};color:${color};background:${color}1a`:''}" onclick="setDashFilter('${c}')">${c} (${n})</button>`;
+    }).join('')}
+  </div>`;
+  return filterBtns+`
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-label">USD neto</div><div class="kpi-val ${st.total>=0?'green':'red'}">${fmt(st.total)}</div><div class="kpi-sub">${st.n} trades</div></div>
+  <div class="kpi"><div class="kpi-label">Quincenal 90%</div><div class="kpi-val ${quinc>=0?'green':'red'}">${fmt(quinc)}</div><div class="kpi-sub">Split LucidFlex</div></div>
+  <div class="kpi"><div class="kpi-label">% SL</div><div class="kpi-val" style="color:${band.color}">${pct(st.slPct)}</div><div class="kpi-sub">${st.sl} de ${st.n}</div></div>
+  <div class="kpi"><div class="kpi-label">Exp/trade</div><div class="kpi-val ${st.exp>=0?'green':'red'}">${fmt(st.exp)}</div><div class="kpi-sub">MAE prom ${st.maeProm.toFixed(1)}pts</div></div>
+</div>
+<div class="band-row" style="background:${band.bg};border:1px solid ${band.border};border-radius:3px;margin-bottom:12px">
+  <div style="width:10px;height:10px;border-radius:50%;background:${band.color};flex-shrink:0"></div>
+  <div style="flex:1;min-width:180px">
+    <div style="font-size:14px;font-weight:bold;color:${band.color};letter-spacing:1px">${band.name}</div>
+    <div style="font-size:9px;color:#556;margin-top:2px">${band.desc} · Quiebre: ${pct(bPct)} · ${addSL} SL adicionales al límite</div>
+  </div>
+  <div style="flex:2;min-width:120px">
+    <div class="band-track"><div class="band-fill" style="width:${ptr}%;background:${band.color};opacity:.4"></div><div class="band-ptr" style="left:${ptr}%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:7px;color:#334;margin-top:2px"><span>0%</span><span>20%</span><span>30%</span><span>44%</span><span>100%</span></div>
+  </div>
+</div>
+<div class="chart-row">
+  <div class="chart-wrap"><div class="chart-title">Distribución</div><div style="position:relative;height:160px"><canvas id="cDist"></canvas></div></div>
+  <div class="chart-wrap"><div class="chart-title">Equity curve</div><div style="position:relative;height:160px"><canvas id="cEq"></canvas></div></div>
+</div>
+<div class="chart-row">
+  <div class="chart-wrap"><div class="chart-title">MAE por trade</div><div style="position:relative;height:140px"><canvas id="cMAE"></canvas></div></div>
+  <div class="chart-wrap"><div class="chart-title">Score vs resultado</div><div style="position:relative;height:140px"><canvas id="cSc"></canvas></div></div>
+</div>
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-label">Dist</div><div class="kpi-val blue" style="font-size:11px">${st.tp}TP·${st.tr}TR·${st.be}BE·${st.sl}SL</div></div>
+  <div class="kpi"><div class="kpi-label">MAE max</div><div class="kpi-val yellow">${st.maeMax}pts</div><div class="kpi-sub">Margen SL: ${50-st.maeMax}pts</div></div>
+  <div class="kpi"><div class="kpi-label">MFE prom</div><div class="kpi-val green">${Math.round(st.mfeProm)}pts</div></div>
+  <div class="kpi"><div class="kpi-label">% Target</div><div class="kpi-val green">${pct(st.tpPct)}</div></div>
+</div>
+`;
+}
+
+function iDash(st){
+  const gc=id=>document.getElementById(id);
+  const ft=getFilteredTrades();
+  if(gc('cDist'))charts.d=new Chart(gc('cDist'),{type:'doughnut',data:{labels:['Target','Trailing','BE','SL'],datasets:[{data:[st.tp,st.tr,st.be,st.sl],backgroundColor:['#16a34a','#2563eb','#d97706','#dc2626'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#667',font:{size:9},boxWidth:10}}}}});
+  if(gc('cEq')){let c=0;const d=ft.map(t=>{c+=usd(t);return c});charts.e=new Chart(gc('cEq'),{type:'line',data:{labels:ft.map(t=>t.id),datasets:[{data:d,borderColor:'#4a9eff',backgroundColor:'rgba(74,158,255,0.07)',borderWidth:1.5,pointRadius:2,pointBackgroundColor:ft.map(t=>usd(t)>=0?'#22c55e':'#ef4444'),fill:true,tension:.3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#445',font:{size:7}},grid:{color:'#1e2535'}},y:{ticks:{color:'#667',font:{size:8},callback:v=>fmt(v)},grid:{color:'#1e2535'}}}}})}
+  if(gc('cMAE'))charts.m=new Chart(gc('cMAE'),{type:'bar',data:{labels:ft.map(t=>t.id),datasets:[{data:ft.map(t=>t.mae||0),backgroundColor:ft.map(t=>t.resultado==='SL'?'#dc2626':t.mae>30?'#f59e0b':'#2563eb'),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#445',font:{size:7}},grid:{display:false}},y:{ticks:{color:'#667',font:{size:8},callback:v=>v+'p'},grid:{color:'#1e2535'}}}}});
+  if(gc('cSc')){const sd={1:{tp:0,tr:0,be:0,sl:0},2:{tp:0,tr:0,be:0,sl:0},3:{tp:0,tr:0,be:0,sl:0},4:{tp:0,tr:0,be:0,sl:0},5:{tp:0,tr:0,be:0,sl:0}};ft.forEach(t=>{const s=t.score||3;t.resultado==='Target'?sd[s].tp++:t.resultado==='Trailing'?sd[s].tr++:t.resultado==='BE'?sd[s].be++:sd[s].sl++});charts.s=new Chart(gc('cSc'),{type:'bar',data:{labels:['S1','S2','S3','S4','S5'],datasets:[{label:'TP',data:[1,2,3,4,5].map(s=>sd[s].tp),backgroundColor:'#16a34a',stack:'s'},{label:'TR',data:[1,2,3,4,5].map(s=>sd[s].tr),backgroundColor:'#2563eb',stack:'s'},{label:'BE',data:[1,2,3,4,5].map(s=>sd[s].be),backgroundColor:'#d97706',stack:'s'},{label:'SL',data:[1,2,3,4,5].map(s=>sd[s].sl),backgroundColor:'#dc2626',stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#667',font:{size:9},boxWidth:10}}},scales:{x:{ticks:{color:'#667',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#667',font:{size:8}},grid:{color:'#1e2535'},stacked:true}}}})}
+}
+
+// ── JOURNAL ──
+function rJournal(){
+  const btns=`<div style="display:flex;gap:4px;margin-bottom:12px">
+    <button class="btn ${journalMode==='pre'?'':''}" onclick="setJMode('pre')" style="${journalMode==='pre'?'':'background:#0f1420;color:#667;border:1px solid #1e2535'}">PRE-TRADE</button>
+    <button class="btn ${journalMode==='post'?'':''}" onclick="setJMode('post')" style="${journalMode==='post'?'':'background:#0f1420;color:#667;border:1px solid #1e2535'}">POST-TRADE</button>
+    <button class="btn-ghost" onclick="setJMode('history')" style="${journalMode==='history'?'border-color:#4a9eff;color:#4a9eff':''}">HISTORIAL (${journals.length})</button>
+  </div>`;
+  if(journalMode==='pre')return btns+rPreTrade();
+  if(journalMode==='post')return btns+rPostTrade();
+  return btns+rJHistory();
+}
+
+function setJMode(m){journalMode=m;render()}
+
+function rPreTrade(){
+  const score=conf.filter(c=>c===true).length;
+  const allDone=conf.every(c=>c!==null);
+  const scoreColor=score>=4?'#22c55e':score===3?'#f59e0b':'#ef4444';
+  const decision=score>=4?'ENTRADA ÓPTIMA':score===3?'ENTRADA VÁLIDA':score===2?'BORDERLINE — no recomendado':'NO ENTRAR';
+  const sizing=score===5?'3 CONTRATOS (solo PA)':score>=3?'2 CONTRATOS':'NO OPERAR';
+  const sizingColor=score===5?'#f59e0b':score>=3?'#4a9eff':'#ef4444';
+  const now=new Date();
+  const fecha=`${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}`;
+  const hora=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+  const confCards=CONFLUENCIAS.map((c,i)=>`
+    <div class="conf-card ${conf[i]===true?'yes':conf[i]===false?'no':''}">
+      <div class="conf-card-inner">
+        <div style="flex:1">
+          <div class="conf-label" style="color:${conf[i]===true?'#22c55e':conf[i]===false?'#ef4444':'#c9cdd4'}">${c.label}</div>
+          <div class="conf-desc">${c.pregunta}</div>
+          <div class="conf-hint">${c.hint}</div>
+        </div>
+        <div class="yn-btns">
+          <button class="yn-btn ${conf[i]===true?'yes':''}" onclick="setConf(${i},true)">SÍ</button>
+          <button class="yn-btn ${conf[i]===false?'no':''}" onclick="setConf(${i},false)">NO</button>
+        </div>
+      </div>
+    </div>`).join('');
+
+  const emoItems=EMOCIONES_PRE.map(e=>`<button class="emo-btn ${emoPre.has(e.l)?e.t:''}" onclick="toggleEmo('pre','${e.l}')">${e.l}</button>`).join('');
+
+  return`
+${editingJournalId?'<div class="info-box" style="border-left-color:#f59e0b;color:#fcd34d">✎ Editando entrada #'+editingJournalId+'. Los cambios reemplazarán la entrada original.</div>':'<div class="warn-box">⚠️ Llena esto 2–3 minutos antes de que cierre la primera vela de 15min. La decisión debe estar tomada antes de que aparezca la segunda vela.</div>'}
+<div class="card">
+  <div class="card-title">📋 CONTEXTO</div>
+  <div class="grid3">
+    <div class="fg"><label>Fecha</label><input id="pF" value="${fecha}"></div>
+    <div class="fg"><label>Hora (1ª vela)</label><input id="pH" value="${hora}"></div>
+    <div class="fg"><label>Dirección esperada</label><select id="pD"><option>Long</option><option>Short</option></select></div>
+  </div>
+  <div class="grid3">
+    <div class="fg"><label>Precio referencia</label><input type="number" id="pE" placeholder="29500"></div>
+    <div class="fg"><label>Cuenta</label><select id="pC"><option>LucidFlex Eval</option><option>LucidFlex PA</option><option>Apex Eval</option><option>Apex PA</option><option>Paper</option></select></div>
+    <div class="fg"><label>Banda actual</label><select id="pB"><option value="elite">🏆 ELITE</option><option value="muybueno">✅ MUY BUENO</option><option value="bueno">👍 BUENO</option><option value="regular">⚠️ REGULAR</option><option value="pesimista">🔴 PESIMISTA</option></select></div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-title">📊 SCORING DE CONFLUENCIAS</div>
+  ${confCards}
+  ${allDone?`<div class="score-box" style="border:2px solid ${scoreColor}">
+    <div style="font-size:9px;color:#445;letter-spacing:2px;margin-bottom:4px">SCORE</div>
+    <div class="score-big" style="color:${scoreColor}">${score}<span style="font-size:18px;color:#334">/5</span></div>
+    <div style="font-size:13px;font-weight:bold;color:${scoreColor};letter-spacing:1px;margin-top:4px">${decision}</div>
+    <div style="margin-top:8px;display:inline-block;padding:4px 14px;background:#0d1018;border:1px solid ${sizingColor};border-radius:2px">
+      <span style="font-size:9px;color:#445">SIZING: </span><span style="font-weight:bold;color:${sizingColor}">${sizing}</span>
+    </div>
+    ${score===5?'<div style="font-size:8px;color:#f59e0b;margin-top:5px">3c solo en PA con track record</div>':''}
+    ${score<=2?'<div style="font-size:8px;color:#ef4444;margin-top:5px">Score bajo — mayor probabilidad de SL histórico</div>':''}
+  </div>`:`<div style="margin-top:10px;padding:10px;background:#0a0d16;border:1px dashed #1e2535;border-radius:3px;text-align:center;color:#334;font-size:10px">Responde las 5 confluencias para ver el score</div>`}
+</div>
+<div class="card">
+  <div class="card-title">🧠 ESTADO MENTAL</div>
+  <div class="fg"><label>¿Cómo te sientes ahora?</label><div class="emotion-grid">${emoItems}</div></div>
+  <div class="fg" style="margin-top:6px"><label>Nota rápida (opcional)</label><textarea id="pN" placeholder="Primer día de eval. Mercado bajista desde apertura..." style="min-height:40px"></textarea></div>
+</div>
+<div class="btn-row">
+  <button class="btn" onclick="savePreTrade()">${editingJournalId?'GUARDAR CAMBIOS':'GUARDAR PRE-TRADE'}</button>
+  <button class="btn-ghost" onclick="resetConf()">${editingJournalId?'CANCELAR EDICIÓN':'LIMPIAR'}</button>
+</div>
+<div id="preMsg" style="margin-top:8px;font-size:10px"></div>`;
+}
+
+function rPostTrade(){
+  const recentPre=journals.filter(j=>j.tipo==='pre'&&!j.postId).slice(-5);
+  const emoItems=EMOCIONES_POST.map(e=>`<button class="emo-btn ${emoPost.has(e.l)?e.t:''}" onclick="toggleEmo('post','${e.l}')">${e.l}</button>`).join('');
+  const now=new Date();
+  const fecha=`${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}`;
+
+  return`
+<div class="card">
+  <div class="card-title">📈 RESULTADO</div>
+  ${recentPre.length?`<div class="fg"><label>Vincular con pre-trade</label><select id="ptPre"><option value="">Sin vincular</option>${recentPre.map(j=>`<option value="${j.id}">${j.fecha} ${j.hora} — ${j.dir||''} ${j.entrada||''} (Score ${j.score||0}/5)</option>`).join('')}</select></div>`:''}
+  <div class="grid3">
+    <div class="fg"><label>Fecha</label><input id="ptF" value="${fecha}"></div>
+    <div class="fg"><label>Hora entrada</label><input id="ptH" placeholder="09:15"></div>
+    <div class="fg"><label>Resultado</label><select id="ptR"><option>Target</option><option>Trailing</option><option>BE</option><option>SL</option></select></div>
+  </div>
+  <div class="grid3">
+    <div class="fg"><label>MAE (pts)</label><input type="number" id="ptMAE" placeholder="15"></div>
+    <div class="fg"><label>MFE (pts)</label><input type="number" id="ptMFE" placeholder="120"></div>
+    <div class="fg"><label>USD neto</label><input type="number" id="ptUSD" placeholder="400"></div>
+  </div>
+</div>
+<div class="card">
+  <div class="card-title">🧠 ANÁLISIS POST-TRADE</div>
+  <div class="fg"><label>¿Ejecutaste el plan exactamente?</label>
+    <select id="ptEj"><option value="si">Sí — ATM sin intervenir</option><option value="parcial">Parcialmente — modifiqué algo</option><option value="no">No — cerré manual / moví SL</option></select>
+  </div>
+  <div class="fg"><label>Si no ejecutaste el plan, ¿qué pasó?</label><textarea id="ptDes" placeholder="Cerré a +55pts por miedo a reversión..."></textarea></div>
+  <div class="fg"><label>¿Qué aprendiste?</label><textarea id="ptAp" placeholder="El mercado necesita espacio para respirar..."></textarea></div>
+  <div class="fg"><label>¿Lo volverías a tomar con la misma info?</label>
+    <select id="ptRep"><option value="si">Sí — fue el trade correcto</option><option value="si-mejor">Sí — pero ejecutaría mejor</option><option value="no">No — no cumplía criterios</option></select>
+  </div>
+</div>
+<div class="card">
+  <div class="card-title">💭 ESTADO EMOCIONAL</div>
+  <div class="fg"><label>¿Cómo te sientes después del trade?</label><div class="emotion-grid">${emoItems}</div></div>
+  <div class="fg" style="margin-top:6px"><label>Notas libres</label><textarea id="ptN" placeholder="El primer día de eval siempre tiene más adrenalina..."></textarea></div>
+</div>
+<div class="btn-row">
+  <button class="btn" onclick="savePostTrade()">${editingJournalId?'GUARDAR CAMBIOS':'GUARDAR POST-TRADE'}</button>
+  <button class="btn-ghost" onclick="editingJournalId=null;setJMode('history')">${editingJournalId?'CANCELAR':'VER HISTORIAL'}</button>
+</div>
+<div id="postMsg" style="margin-top:8px;font-size:10px"></div>`;
+}
+
+function rJHistory(){
+  if(!journals.length)return`<div class="info-box">Sin entradas aún. Registra tu primer pre-trade antes de operar.</div>`;
+  const pre=journals.filter(j=>j.tipo==='pre').length;
+  const post=journals.filter(j=>j.tipo==='post').length;
+  const noEj=journals.filter(j=>j.tipo==='post'&&j.ejecucion!=='si').length;
+  const rows=[...journals].reverse().map(j=>{
+    if(j.tipo==='pre'){
+      return`<div class="je">
+        <div class="je-hdr" onclick="viewJ(${j.id})" style="cursor:pointer"><span style="font-size:10px;color:#4a9eff">📋 PRE · ${j.fecha} ${j.hora}</span><span style="color:${(j.score||0)>=4?'#22c55e':(j.score||0)<=2?'#ef4444':'#f59e0b'};font-weight:bold">Score ${j.score||0}/5</span></div>
+        <div style="font-size:9px;color:#556;cursor:pointer" onclick="viewJ(${j.id})">${j.dir||''} ${j.entrada||''} · Banda: ${j.banda||'—'}</div>
+        <div class="je-tags" style="justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:4px;flex-wrap:wrap">${(j.emociones||[]).map(e=>`<span class="tag">${e}</span>`).join('')}</div>
+          <div style="display:flex;gap:3px"><button class="btn-ghost" style="padding:2px 6px" onclick="editJournalEntry(${j.id})">✎</button><button class="btn-danger" onclick="delJournal(${j.id})">×</button></div>
+        </div>
+      </div>`;
+    }
+    const rc=j.resultado==='Target'?'#22c55e':j.resultado==='Trailing'?'#60a5fa':j.resultado==='BE'?'#f59e0b':'#ef4444';
+    return`<div class="je">
+      <div class="je-hdr" onclick="viewJ(${j.id})" style="cursor:pointer"><span style="font-size:10px;color:#4a9eff">📈 POST · ${j.fecha} ${j.hora}</span><span style="color:${rc};font-weight:bold">${j.resultado||'—'}</span></div>
+      <div class="je-tags" style="justify-content:space-between;align-items:center">
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          <span class="tag" style="color:${j.ejecucion==='si'?'#22c55e':'#f59e0b'}">${j.ejecucion==='si'?'✓ Plan ejecutado':'⚠ Desvío'}</span>
+          ${j.mae!=null?`<span class="tag">MAE ${j.mae}pts</span>`:''}
+          ${(j.emociones||[]).slice(0,2).map(e=>`<span class="tag">${e}</span>`).join('')}
+        </div>
+        <div style="display:flex;gap:3px"><button class="btn-ghost" style="padding:2px 6px" onclick="editJournalEntry(${j.id})">✎</button><button class="btn-danger" onclick="delJournal(${j.id})">×</button></div>
+      </div>
+    </div>`;
+  }).join('');
+  return`
+<div class="mini-stats">
+  <div class="ms"><div class="ms-val blue">${pre}</div><div class="ms-lbl">PRE-TRADES</div></div>
+  <div class="ms"><div class="ms-val blue">${post}</div><div class="ms-lbl">POST-TRADES</div></div>
+  <div class="ms"><div class="ms-val" style="color:${noEj===0?'#22c55e':'#f59e0b'}">${post?Math.round((post-noEj)/post*100):100}%</div><div class="ms-lbl">PLAN EJECUTADO</div></div>
+</div>
+<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn-ghost" onclick="exportJ()">EXPORTAR</button></div>
+${rows}`;
+}
+
+// ── TRADES ──
+
+function sortTrades(arr){
+  const sorted=[...arr];
+  switch(tradesSort){
+    case 'newest': return sorted.reverse();
+    case 'oldest': return sorted;
+    case 'usd_desc': return sorted.sort((a,b)=>usd(b)-usd(a));
+    case 'usd_asc': return sorted.sort((a,b)=>usd(a)-usd(b));
+    case 'mae_desc': return sorted.sort((a,b)=>(b.mae||0)-(a.mae||0));
+    case 'mfe_desc': return sorted.sort((a,b)=>(b.mfe||0)-(a.mfe||0));
+    case 'score_desc': return sorted.sort((a,b)=>(b.score||0)-(a.score||0));
+    case 'score_asc': return sorted.sort((a,b)=>(a.score||0)-(b.score||0));
+    default: return sorted.reverse();
+  }
+}
+function setTradesSort(v){tradesSort=v;render()}
+
+function rTrades(){
+  return`
+<div class="tbl-wrap">
+  <div class="tbl-header">
+    <span class="tbl-title">TRADES — ${trades.length}</span>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+      <select onchange="setTradesSort(this.value)" style="background:#0d1018;border:1px solid #1e2535;color:#c9cdd4;padding:5px 8px;font-family:'Courier New',monospace;font-size:9px;border-radius:2px">
+        <option value="newest" ${tradesSort==='newest'?'selected':''}>Más reciente primero</option>
+        <option value="oldest" ${tradesSort==='oldest'?'selected':''}>Más antiguo primero</option>
+        <option value="usd_desc" ${tradesSort==='usd_desc'?'selected':''}>USD: mayor a menor</option>
+        <option value="usd_asc" ${tradesSort==='usd_asc'?'selected':''}>USD: menor a mayor</option>
+        <option value="mae_desc" ${tradesSort==='mae_desc'?'selected':''}>MAE: mayor primero</option>
+        <option value="mfe_desc" ${tradesSort==='mfe_desc'?'selected':''}>MFE: mayor primero</option>
+        <option value="score_desc" ${tradesSort==='score_desc'?'selected':''}>Score: mayor primero</option>
+        <option value="score_asc" ${tradesSort==='score_asc'?'selected':''}>Score: menor primero</option>
+      </select>
+      <button class="btn" onclick="showAddTradeNew()">+ NUEVO</button>
+      <button class="btn-ghost" onclick="exportCSV()">CSV</button>
+      <button class="btn-ghost" style="color:#ef4444;border-color:#dc2626" onclick="resetTrades()">RESET</button>
+    </div>
+  </div>
+  <div id="addTradeForm" style="display:none;padding:12px;border-bottom:1px solid #1e2535">
+    <div style="font-size:10px;color:#4a9eff;letter-spacing:1px;margin-bottom:10px;font-weight:bold" id="formTitle">NUEVO TRADE</div>
+    <div class="grid3">
+      <div class="fg"><label>Fecha</label><input id="nF" placeholder="01/07"></div>
+      <div class="fg"><label>Hora</label><input id="nH" placeholder="09:15"></div>
+      <div class="fg"><label>Dir</label><select id="nD"><option>Long</option><option>Short</option></select></div>
+    </div>
+    <div class="grid3">
+      <div class="fg"><label>Entrada</label><input type="number" id="nE"></div>
+      <div class="fg"><label>Resultado</label><select id="nR"><option>Target</option><option>Trailing</option><option>BE</option><option>SL</option></select></div>
+      <div class="fg"><label>Contratos</label><select id="nCo"><option value="2">2c</option><option value="3">3c</option><option value="4">4c</option><option value="1">1c</option></select></div>
+    </div>
+    <div class="grid3">
+      <div class="fg"><label>MAE pts</label><input type="number" id="nMAE"></div>
+      <div class="fg"><label>MFE pts</label><input type="number" id="nMFE"></div>
+      <div class="fg"><label>Tipo</label><select id="nT"><option>EMA Cross</option><option>Continuacion</option><option>Reversal</option><option>Solo Trigger</option></select></div>
+    </div>
+    <div class="grid5">
+      <div class="fg"><label>C1</label><select id="nc1"><option value="1">Sí</option><option value="0">No</option></select></div>
+      <div class="fg"><label>C2</label><select id="nc2"><option value="1">Sí</option><option value="0">No</option></select></div>
+      <div class="fg"><label>C3</label><select id="nc3"><option value="1">Sí</option><option value="0">No</option></select></div>
+      <div class="fg"><label>C4</label><select id="nc4"><option value="1">Sí</option><option value="0">No</option></select></div>
+      <div class="fg"><label>C5</label><select id="nc5"><option value="1">Sí</option><option value="0">No</option></select></div>
+    </div>
+    <div class="fg"><label>Cuenta</label><select id="nCu"><option>LucidFlex Eval</option><option>LucidFlex PA</option><option>Apex Eval</option><option>Apex PA</option><option>Paper</option></select></div>
+    <div class="btn-row">
+      <button class="btn" id="saveTradeBtn" onclick="addTrade()">GUARDAR</button>
+      <button class="btn-ghost" onclick="hideAddTrade()">CANCELAR</button>
+    </div>
+    <div id="addMsg" style="margin-top:6px;font-size:10px"></div>
+  </div>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>#</th><th>FECHA</th><th>HORA</th><th>DIR</th><th>C</th><th>ENTRADA</th><th>RES</th><th>USD</th><th>MAE</th><th>MFE</th><th>SC</th><th>TIPO</th><th></th></tr></thead>
+    <tbody>${sortTrades(trades).map(t=>{
+      const f=FRANJAS.find(x=>x.id===getFranja(t.hora));
+      const resClass=t.resultado==='Target'?'tp':t.resultado==='Trailing'?'tr':t.resultado==='BE'?'be':'sl';
+      return`<tr>
+        <td class="gray">${t.id}</td><td>${t.fecha}</td>
+        <td style="color:${f?f.color:'#667'};font-size:9px">${t.hora}</td>
+        <td style="color:${t.dir==='Long'?'#22c55e':'#ef4444'}">${t.dir==='Long'?'▲':'▼'}${t.dir}</td>
+        <td style="color:${(t.contratos||2)>2?'#f59e0b':'#667'}">${t.contratos||2}c</td>
+        <td>${t.entrada!=null?t.entrada.toLocaleString():'—'}</td>
+        <td><span class="badge badge-${resClass}">${t.resultado}</span></td>
+        <td style="color:${usd(t)>=0?'#22c55e':'#ef4444'}">${fmt(usd(t))}</td>
+        <td class="${(t.mae||0)>30?'yellow':'gray'}">${t.mae!=null?t.mae+'p':'—'}</td>
+        <td class="gray">${t.mfe!=null?t.mfe+'p':'—'}</td>
+        <td style="color:${(t.score||0)>=4?'#22c55e':(t.score||0)<=2?'#ef4444':'#f59e0b'}">${t.score||'—'}/5</td>
+        <td class="gray" style="font-size:9px">${t.tipo||'—'}</td>
+        <td><div style="display:flex;gap:3px"><button class="btn-ghost" style="padding:2px 6px" onclick="editTrade(${t.id})">✎</button><button class="btn-danger" onclick="delTrade(${t.id})">×</button></div></td>
+      </tr>`;
+    }).join('')}</tbody>
+  </table></div>
+</div>`;
+}
+
+// ── ANÁLISIS ──
+function rAnalisis(st){
+  const fs={};
+  FRANJAS.forEach(f=>{fs[f.id]=calcStats(trades.filter(t=>getFranja(t.hora)===f.id))});
+  const gs={};[1,2,3,4].forEach(c=>{const a=trades.filter(t=>(t.contratos||2)===c);if(a.length)gs[c]=calcStats(a)});
+  const sortedF=[...FRANJAS].filter(f=>fs[f.id].n>0).sort((a,b)=>fs[b.id].exp-fs[a.id].exp);
+  const mejor=sortedF[0],peor=sortedF[sortedF.length-1];
+
+  const franjaCards=FRANJAS.map(f=>{
+    const s=fs[f.id];if(!s.n)return`<div class="franja-card" style="opacity:.4;border-left:3px solid #334"><div style="color:${f.color};font-size:11px;font-weight:bold">${f.name}</div><div style="font-size:9px;color:#445;margin-top:2px">${f.time} · Sin datos</div></div>`;
+    const isMejor=mejor&&mejor.id===f.id,isPeor=peor&&peor.id===f.id&&sortedF.length>1;
+    return`<div class="franja-card" style="border-left:3px solid ${f.color}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div><div style="color:${f.color};font-size:11px;font-weight:bold">${f.name}</div><div style="font-size:9px;color:#445;margin-top:1px">${f.time} · ${s.n} trades</div></div>
+        <div style="display:flex;gap:4px">${isMejor?'<span style="background:#052e16;color:#22c55e;padding:1px 6px;border-radius:2px;font-size:8px;font-weight:bold">MEJOR</span>':''}${isPeor?'<span style="background:#2d0808;color:#ef4444;padding:1px 6px;border-radius:2px;font-size:8px;font-weight:bold">PEOR</span>':''}</div>
+      </div>
+      <div class="franja-kpis">
+        <div class="fkpi"><div class="fkpi-l">USD</div><div class="fkpi-v" style="color:${s.total>=0?'#22c55e':'#ef4444'}">${fmt(s.total)}</div></div>
+        <div class="fkpi"><div class="fkpi-l">Exp/t</div><div class="fkpi-v" style="color:${s.exp>=0?'#22c55e':'#ef4444'}">${fmt(s.exp)}</div></div>
+        <div class="fkpi"><div class="fkpi-l">% SL</div><div class="fkpi-v" style="color:${s.slPct>0.2?'#ef4444':'#22c55e'}">${pct(s.slPct)}</div></div>
+        <div class="fkpi"><div class="fkpi-l">MAE</div><div class="fkpi-v yellow">${s.maeProm.toFixed(0)}p</div></div>
+        <div class="fkpi"><div class="fkpi-l">MFE</div><div class="fkpi-v green">${Math.round(s.mfeProm)}p</div></div>
+        <div class="fkpi"><div class="fkpi-l">%TP</div><div class="fkpi-v" style="color:${s.tpPct>0.4?'#22c55e':'#f59e0b'}">${pct(s.tpPct)}</div></div>
+      </div>
+      <div class="dist-bar">
+        ${s.tp?`<div class="dist-seg" style="width:${s.tp/s.n*100}%;background:#16a34a"></div>`:''}
+        ${s.tr?`<div class="dist-seg" style="width:${s.tr/s.n*100}%;background:#2563eb"></div>`:''}
+        ${s.be?`<div class="dist-seg" style="width:${s.be/s.n*100}%;background:#d97706"></div>`:''}
+        ${s.sl?`<div class="dist-seg" style="width:${s.sl/s.n*100}%;background:#dc2626"></div>`:''}
+      </div>
+      <div style="display:flex;gap:6px;margin-top:3px;font-size:8px">
+        ${s.tp?`<span style="color:#22c55e">${s.tp}TP</span>`:''}${s.tr?`<span style="color:#60a5fa">${s.tr}TR</span>`:''}${s.be?`<span style="color:#f59e0b">${s.be}BE</span>`:''}${s.sl?`<span style="color:#ef4444">${s.sl}SL</span>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  const contCards=Object.keys(gs).sort().map(c=>{
+    const s=gs[c];
+    return`<div class="franja-card" style="border-left:3px solid ${+c>2?'#f59e0b':'#4a9eff'}">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div><div style="color:${+c>2?'#f59e0b':'#4a9eff'};font-size:12px;font-weight:bold">${c} CONTRATO${+c>1?'S':''}</div>
+        <div style="font-size:9px;color:#445;margin-top:1px">SL=${Math.abs(SL_USD*+c)}$ · TP=${TP_USD*+c}$ · ${s.n} trades</div></div>
+        <div style="font-size:18px;font-weight:bold;color:${s.total>=0?'#22c55e':'#ef4444'}">${fmt(s.total)}</div>
+      </div>
+      <div class="franja-kpis">
+        <div class="fkpi"><div class="fkpi-l">Exp/t</div><div class="fkpi-v" style="color:${s.exp>=0?'#22c55e':'#ef4444'}">${fmt(s.exp)}</div></div>
+        <div class="fkpi"><div class="fkpi-l">% SL</div><div class="fkpi-v" style="color:${s.slPct>0.2?'#ef4444':'#22c55e'}">${pct(s.slPct)}</div></div>
+        <div class="fkpi"><div class="fkpi-l">%TP</div><div class="fkpi-v green">${pct(s.tpPct)}</div></div>
+        <div class="fkpi"><div class="fkpi-l">MAEmax</div><div class="fkpi-v yellow">${s.maeMax}p</div></div>
+      </div>
+      <div class="dist-bar">
+        ${s.tp?`<div class="dist-seg" style="width:${s.tp/s.n*100}%;background:#16a34a"></div>`:''}
+        ${s.tr?`<div class="dist-seg" style="width:${s.tr/s.n*100}%;background:#2563eb"></div>`:''}
+        ${s.be?`<div class="dist-seg" style="width:${s.be/s.n*100}%;background:#d97706"></div>`:''}
+        ${s.sl?`<div class="dist-seg" style="width:${s.sl/s.n*100}%;background:#dc2626"></div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  return`
+<div class="section-hdr" style="margin-top:0">ANÁLISIS POR FRANJA HORARIA</div>
+<div class="chart-row">${franjaCards}</div>
+<div class="chart-row">
+  <div class="chart-wrap"><div class="chart-title">USD por franja</div><div style="position:relative;height:160px"><canvas id="cFU"></canvas></div></div>
+  <div class="chart-wrap"><div class="chart-title">MFE vs MAE por franja</div><div style="position:relative;height:160px"><canvas id="cFM"></canvas></div></div>
+</div>
+<div class="section-hdr">ANÁLISIS POR CONTRATOS</div>
+<div class="info-box">Con más trades en diferentes tamaños de posición verás si tu ejecución cambia bajo mayor riesgo. Actualmente todos los trades son de 2 contratos.</div>
+<div class="chart-row">${contCards||'<div class="info-box" style="flex:1">Sin datos diferenciados por contratos aún.</div>'}</div>
+<div class="info-box" style="border-left-color:#f59e0b">
+  <strong style="color:#f59e0b">Señales de alerta emocional por sizing:</strong><br>
+  % SL sube con más contratos → cierras tarde por miedo a perder más.<br>
+  % Target baja con más contratos → cierras ganancias antes del ATM.<br>
+  MAE sube con más contratos → intervienes manualmente antes de tiempo.
+</div>`;
+}
+
+function iAnalisis(){
+  const fs={};FRANJAS.forEach(f=>{fs[f.id]=calcStats(trades.filter(t=>getFranja(t.hora)===f.id))});
+  const gc=id=>document.getElementById(id);
+  if(gc('cFU'))charts.fu=new Chart(gc('cFU'),{type:'bar',data:{labels:FRANJAS.map(f=>f.name),datasets:[{data:FRANJAS.map(f=>fs[f.id].total||0),backgroundColor:FRANJAS.map(f=>fs[f.id].total>=0?f.color:f.color+'66'),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#667',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#667',font:{size:8},callback:v=>fmt(v)},grid:{color:'#1e2535'}}}}});
+  if(gc('cFM'))charts.fm=new Chart(gc('cFM'),{type:'bar',data:{labels:FRANJAS.map(f=>f.name),datasets:[{label:'MFE prom',data:FRANJAS.map(f=>Math.round(fs[f.id].mfeProm||0)),backgroundColor:FRANJAS.map(f=>f.color),borderWidth:0},{label:'MAE prom',data:FRANJAS.map(f=>Math.round(fs[f.id].maeProm||0)),backgroundColor:'#334',borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#667',font:{size:9},boxWidth:10}}},scales:{x:{ticks:{color:'#667',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#667',font:{size:8},callback:v=>v+'p'},grid:{color:'#1e2535'}}}}});
+}
+
+// ── STRESS ──
+function rStress(st){
+  const sc=[
+    {n:'Base real',sm:1,tm:1,rm:1},{n:'Castigo leve (+25%)',sm:1.25,tm:.85,rm:.9},
+    {n:'Castigo moderado (+50%)',sm:1.5,tm:.75,rm:.85},{n:'Castigo fuerte (+100%)',sm:2,tm:.65,rm:.8},
+    {n:'Castigo extremo (+150%)',sm:2.5,tm:.6,rm:.75},{n:'Apocalipsis (+200%)',sm:3,tm:.55,rm:.7},
+  ];
+  const bPct=calcBreak(st);
+  const rows=sc.map((s,i)=>{
+    const mSL=Math.min(Math.round(st.slPct*s.sm*MONTHLY),MONTHLY),mTP=Math.round(st.tpPct*s.tm*MONTHLY),mTR=Math.round((st.n?st.tr/st.n:0)*s.rm*MONTHLY),mBE=Math.max(0,MONTHLY-mSL-mTP-mTR);
+    const ac=st.avgCont||2;const mU=mTP*TP_USD*ac+mTR*TR_USD*ac+mBE*BE_USD+mSL*SL_USD*ac,band=getBand(mSL/MONTHLY),q=mU*.9/2;
+    return`<tr class="scenario-row ${i===0?'active':''}">
+      <td style="color:${i===0?'#4a9eff':'#aaa'}">${i===0?'▶ ':''}${s.n}</td>
+      <td>${mSL}</td><td>${(mSL/21).toFixed(1)}/d</td><td>${(mSL/4.2).toFixed(1)}/s</td>
+      <td style="color:${mU>=0?'#22c55e':'#ef4444'}">${fmt(mU)}</td>
+      <td style="color:${q>=0?'#22c55e':'#ef4444'}">${fmt(q)}</td>
+      <td><span class="badge" style="background:${band.bg};color:${band.color};border:1px solid ${band.border}">${band.name}</span></td>
+    </tr>`;
+  }).join('');
+  return`
+<div class="info-box">${st.n} trades · ${st.tp}TP/${st.tr}TR/${st.be}BE/${st.sl}SL · % SL: ${pct(st.slPct)} · Quiebre: ${pct(bPct)} · Contratos prom: ${(st.avgCont||2).toFixed(1)}c (la proyección usa este promedio real, no un valor fijo)</div>
+<div class="tbl-wrap"><div class="tbl-header"><span class="tbl-title">PROYECCIÓN — 84 TRADES / 21 DÍAS</span></div>
+<div class="tbl-scroll"><table><thead><tr><th>ESCENARIO</th><th>SL/MES</th><th>SL/DÍA</th><th>SL/SEM</th><th>USD MES</th><th>QUINC 90%</th><th>BANDA</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+<div class="chart-row">
+  <div class="chart-wrap"><div class="chart-title">USD por escenario</div><div style="position:relative;height:190px"><canvas id="cSt"></canvas></div></div>
+  <div class="chart-wrap"><div class="chart-title">SL/día por escenario</div><div style="position:relative;height:190px"><canvas id="cSd"></canvas></div></div>
+</div>
+<div class="section-hdr">Simulador SL/día</div>
+<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+  <label style="font-size:10px;color:#667;white-space:nowrap">SL/día:</label>
+  <input type="range" id="slR" min="0" max="4" step="0.5" value="${st.n?(st.sl/st.n*DAILY).toFixed(1):0.2}" oninput="updSim(this.value)" style="flex:1">
+  <span id="slV" style="font-size:14px;font-weight:bold;color:#f59e0b;min-width:28px">${st.n?(st.sl/st.n*DAILY).toFixed(1):0.2}</span>
+</div>
+<div class="kpi-row">
+  <div class="kpi"><div class="kpi-label">SL/mes</div><div class="kpi-val yellow" id="simSL">—</div></div>
+  <div class="kpi"><div class="kpi-label">USD mes</div><div class="kpi-val" id="simU">—</div></div>
+  <div class="kpi"><div class="kpi-label">Quincenal</div><div class="kpi-val" id="simQ">—</div></div>
+  <div class="kpi"><div class="kpi-label">Banda</div><div class="kpi-val" style="font-size:12px" id="simB">—</div></div>
+</div>`;
+}
+
+function iStress(st){
+  const mults=[{sm:1,tm:1,rm:1},{sm:1.25,tm:.85,rm:.9},{sm:1.5,tm:.75,rm:.85},{sm:2,tm:.65,rm:.8},{sm:2.5,tm:.6,rm:.75},{sm:3,tm:.55,rm:.7}];
+  const labs=['Base','Leve','Moderado','Fuerte','Extremo','Apocalipsis'];
+  const ac0=st.avgCont||2;const uD=mults.map(m=>{const mSL=Math.min(Math.round(st.slPct*m.sm*MONTHLY),MONTHLY),mTP=Math.round(st.tpPct*m.tm*MONTHLY),mTR=Math.round((st.n?st.tr/st.n:0)*m.rm*MONTHLY),mBE=Math.max(0,MONTHLY-mSL-mTP-mTR);return mTP*TP_USD*ac0+mTR*TR_USD*ac0+mBE*BE_USD+mSL*SL_USD*ac0});
+  const sD=mults.map(m=>+(Math.min(Math.round(st.slPct*m.sm*MONTHLY),MONTHLY)/21).toFixed(2));
+  const gc=id=>document.getElementById(id);
+  if(gc('cSt'))charts.st=new Chart(gc('cSt'),{type:'bar',data:{labels:labs,datasets:[{data:uD,backgroundColor:uD.map(v=>v>=0?'#16a34a':'#dc2626'),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#667',font:{size:8}},grid:{display:false}},y:{ticks:{color:'#667',font:{size:8},callback:v=>fmt(v)},grid:{color:'#1e2535'}}}}});
+  if(gc('cSd'))charts.sd=new Chart(gc('cSd'),{type:'bar',data:{labels:labs,datasets:[{data:sD,backgroundColor:'#2563eb',borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#667',font:{size:8}},grid:{display:false}},y:{ticks:{color:'#667',font:{size:8},callback:v=>v+'/d'},grid:{color:'#1e2535'}}}}});
+  updSim(st.n?(st.sl/st.n*DAILY).toFixed(1):0.2);
+}
+
+function updSim(v){
+  const st=calcStats(trades);document.getElementById('slV').textContent=v;
+  const mSL=Math.round(v*21),rest=MONTHLY-mSL,mTP=Math.round(rest*st.tpPct),mTR=Math.round(rest*(st.n?st.tr/st.n:.35)),mBE=Math.max(0,rest-mTP-mTR);
+  const ac=st.avgCont||2;const mU=mTP*TP_USD*ac+mTR*TR_USD*ac+mBE*BE_USD+mSL*SL_USD*ac,q=mU*.9/2,band=getBand(mSL/MONTHLY);
+  document.getElementById('simSL').textContent=mSL;
+  document.getElementById('simU').style.color=mU>=0?'#22c55e':'#ef4444';document.getElementById('simU').textContent=fmt(mU);
+  document.getElementById('simQ').style.color=q>=0?'#22c55e':'#ef4444';document.getElementById('simQ').textContent=fmt(q);
+  document.getElementById('simB').style.color=band.color;document.getElementById('simB').textContent=band.name;
+}
+
+// ── INTERACTIONS ──
+function setConf(i,v){conf[i]=v;render()}
+function resetConf(){conf=[null,null,null,null,null];emoPre=new Set();editingJournalId=null;render()}
+function toggleEmo(type,label){
+  const set=type==='pre'?emoPre:emoPost;
+  if(set.has(label))set.delete(label);else set.add(label);render();
+}
+
+function savePreTrade(){
+  const fecha=document.getElementById('pF')?.value?.trim();
+  const hora=document.getElementById('pH')?.value?.trim();
+  if(!fecha||!hora){const m=document.getElementById('preMsg');if(m){m.style.color='#ef4444';m.textContent='Completa fecha y hora.';}return}
+  const score=conf.filter(c=>c===true).length;
+  const data={tipo:'pre',fecha,hora,
+    dir:document.getElementById('pD')?.value,entrada:+document.getElementById('pE')?.value||null,
+    cuenta:document.getElementById('pC')?.value,banda:document.getElementById('pB')?.value,
+    score,c1:conf[0],c2:conf[1],c3:conf[2],c4:conf[3],c5:conf[4],
+    emociones:[...emoPre],nota:document.getElementById('pN')?.value||''};
+
+  const m=document.getElementById('preMsg');
+  if(editingJournalId){
+    const idx=journals.findIndex(x=>x.id===editingJournalId);
+    if(idx>-1){journals[idx]={...journals[idx],...data};saveLS(JOURNAL_KEY,journals);}
+    if(m){m.style.color='#22c55e';m.textContent=`Pre-trade #${editingJournalId} actualizado. Score ${score}/5.`;}
+    editingJournalId=null;
+  } else {
+    const entry={id:nextJournalId(),...data,ts:Date.now()};
+    journals.push(entry);saveLS(JOURNAL_KEY,journals);
+    if(m){m.style.color=score>=3?'#22c55e':'#ef4444';m.textContent=`Guardado. Score ${score}/5. ${score>=4?'✓ Entrada óptima.':score===3?'✓ Entrada válida.':'⚠ Score bajo — considera no entrar.'}`;}
+  }
+  conf=[null,null,null,null,null];emoPre=new Set();
+}
+
+function savePostTrade(){
+  const fecha=document.getElementById('ptF')?.value?.trim();
+  if(!fecha){const m=document.getElementById('postMsg');if(m){m.style.color='#ef4444';m.textContent='Completa la fecha.';}return}
+  const preId=document.getElementById('ptPre')?.value;
+  const pre=preId?journals.find(j=>j.id===+preId):null;
+
+  const data={tipo:'post',fecha,
+    hora:document.getElementById('ptH')?.value,resultado:document.getElementById('ptR')?.value,
+    mae:+document.getElementById('ptMAE')?.value||0,mfe:+document.getElementById('ptMFE')?.value||0,
+    usd:+document.getElementById('ptUSD')?.value||0,ejecucion:document.getElementById('ptEj')?.value,
+    desvio:document.getElementById('ptDes')?.value,aprendizaje:document.getElementById('ptAp')?.value,
+    repeat:document.getElementById('ptRep')?.value,emociones:[...emoPost],
+    notas:document.getElementById('ptN')?.value,preId:preId||null};
+
+  const m=document.getElementById('postMsg');
+  let linkedTradeId=null;
+
+  if(editingJournalId){
+    const idx=journals.findIndex(x=>x.id===editingJournalId);
+    if(idx>-1){
+      linkedTradeId=journals[idx].linkedTradeId;
+      journals[idx]={...journals[idx],...data};
+      saveLS(JOURNAL_KEY,journals);
+    }
+    if(m){m.style.color='#22c55e';m.textContent=`Post-trade #${editingJournalId} actualizado.`;}
+    editingJournalId=null;
+  } else {
+    const entry={id:nextJournalId(),...data,ts:Date.now()};
+    if(pre)pre.postId=entry.id;
+    journals.push(entry);
+    linkedTradeId=null;
+    saveLS(JOURNAL_KEY,journals);
+  }
+
+  // Crear o actualizar el trade correspondiente en la tabla Trades
+  const tradeData={
+    fecha:data.fecha,hora:data.hora||(pre?pre.hora:'09:00'),
+    dir:pre?pre.dir:'Long',
+    entrada:pre?pre.entrada:null,
+    resultado:data.resultado,
+    contratos:2,
+    mae:data.mae,mfe:data.mfe,
+    tipo:'Continuacion',
+    cuenta:pre?pre.cuenta:'Paper',
+    score:pre?pre.score:null,
+    c1:pre?pre.c1:null,c2:pre?pre.c2:null,c3:pre?pre.c3:null,c4:pre?pre.c4:null,c5:pre?pre.c5:null,
+  };
+
+  if(linkedTradeId){
+    const tIdx=trades.findIndex(t=>t.id===linkedTradeId);
+    if(tIdx>-1){trades[tIdx]={...trades[tIdx],...tradeData};}
+  } else {
+    const newTrade={id:nextTradeId(),...tradeData};
+    trades.push(newTrade);
+    // Vincular el journal con este trade
+    const jEntry=editingJournalId?null:journals[journals.length-1];
+    if(jEntry)jEntry.linkedTradeId=newTrade.id;
+  }
+  saveLS(TRADES_KEY,trades);
+
+  if(m){m.style.color='#22c55e';m.textContent='Post-trade guardado y sincronizado con Trades. '+(data.ejecucion==='si'?'✓ Plan ejecutado.':'⚠ Desvío registrado.');}
+  emoPost=new Set();
+  setTimeout(()=>{journalMode='history';render()},900);
+}
+
+function showAddTrade(){
+  const f=document.getElementById('addTradeForm');if(f)f.style.display='block';
+  const t=document.getElementById('formTitle');if(t)t.textContent='NUEVO TRADE';
+  const b=document.getElementById('saveTradeBtn');if(b)b.textContent='GUARDAR';
+}
+function showAddTradeNew(){editingTradeId=null;showAddTrade()}
+function hideAddTrade(){const f=document.getElementById('addTradeForm');if(f)f.style.display='none';editingTradeId=null}
+
+function editTrade(id){
+  const t=trades.find(x=>x.id===id);
+  if(!t)return;
+  editingTradeId=id;
+  showAddTrade();
+  document.getElementById('formTitle').textContent='EDITANDO TRADE #'+id;
+  document.getElementById('saveTradeBtn').textContent='GUARDAR CAMBIOS';
+  document.getElementById('nF').value=t.fecha;
+  document.getElementById('nH').value=t.hora;
+  document.getElementById('nD').value=t.dir;
+  document.getElementById('nE').value=t.entrada;
+  document.getElementById('nR').value=t.resultado;
+  document.getElementById('nCo').value=t.contratos||2;
+  document.getElementById('nMAE').value=t.mae||0;
+  document.getElementById('nMFE').value=t.mfe||0;
+  document.getElementById('nT').value=t.tipo||'Continuacion';
+  document.getElementById('nc1').value=t.c1!=null?t.c1:1;
+  document.getElementById('nc2').value=t.c2!=null?t.c2:1;
+  document.getElementById('nc3').value=t.c3!=null?t.c3:1;
+  document.getElementById('nc4').value=t.c4!=null?t.c4:1;
+  document.getElementById('nc5').value=t.c5!=null?t.c5:1;
+  document.getElementById('nCu').value=t.cuenta||'Paper';
+  document.getElementById('addTradeForm').scrollIntoView({behavior:'smooth'});
+}
+
+function addTrade(){
+  const fecha=document.getElementById('nF')?.value?.trim(),hora=document.getElementById('nH')?.value?.trim(),entrada=+document.getElementById('nE')?.value;
+  if(!fecha||!hora||!entrada){const m=document.getElementById('addMsg');if(m){m.style.color='#ef4444';m.textContent='Completa fecha, hora y entrada.';}return}
+  const c1=+document.getElementById('nc1').value,c2=+document.getElementById('nc2').value,c3=+document.getElementById('nc3').value,c4=+document.getElementById('nc4').value,c5=+document.getElementById('nc5').value;
+  const data={fecha,hora,dir:document.getElementById('nD').value,entrada,
+    resultado:document.getElementById('nR').value,contratos:+document.getElementById('nCo').value||2,
+    mae:+document.getElementById('nMAE').value||0,mfe:+document.getElementById('nMFE').value||0,
+    tipo:document.getElementById('nT').value,cuenta:document.getElementById('nCu').value,
+    score:c1+c2+c3+c4+c5,c1,c2,c3,c4,c5};
+
+  const m=document.getElementById('addMsg');
+  if(editingTradeId){
+    const idx=trades.findIndex(x=>x.id===editingTradeId);
+    if(idx>-1){trades[idx]={...trades[idx],...data};saveLS(TRADES_KEY,trades);}
+    if(m){m.style.color='#22c55e';m.textContent=`Trade #${editingTradeId} actualizado. Score ${data.score}/5.`;}
+    editingTradeId=null;
+  } else {
+    const t={id:nextTradeId(),...data};
+    trades.push(t);saveLS(TRADES_KEY,trades);
+    if(m){m.style.color='#22c55e';m.textContent=`Trade #${t.id} guardado. Score ${t.score}/5.`;}
+  }
+  setTimeout(()=>{hideAddTrade();render();},700);
+}
+
+function delTrade(id){if(!confirm(`Eliminar trade #${id}?`))return;trades=trades.filter(t=>t.id!==id);saveLS(TRADES_KEY,trades);render()}
+function resetTrades(){if(!confirm('Resetear todos los trades?'))return;trades=[...SEED];saveLS(TRADES_KEY,trades);render()}
+
+function exportCSV(){
+  const h='ID,Fecha,Hora,Dir,Contratos,Entrada,Resultado,USD,MAE,MFE,Score,C1,C2,C3,C4,C5,Tipo,Cuenta';
+  const rows=trades.map(t=>[t.id,t.fecha,t.hora,t.dir,t.contratos||2,t.entrada,t.resultado,usd(t),t.mae||0,t.mfe||0,t.score||0,t.c1||0,t.c2||0,t.c3||0,t.c4||0,t.c5||0,t.tipo||'',t.cuenta||''].join(','));
+  const blob=new Blob([[h,...rows].join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mnq_trades.csv';a.click();
+}
+
+function viewJ(id){
+  var j=journals.find(function(x){return x.id===id;});
+  if(!j)return;
+  var txt='';
+  if(j.tipo==='pre'){
+    txt='PRE-TRADE '+j.fecha+' '+j.hora+'\nScore: '+(j.score||0)+'/5'+'\nDir: '+(j.dir||'-')+'\nBanda: '+(j.banda||'-')+'\nEmociones: '+((j.emociones||[]).join(', ')||'-')+'\n\nNota:\n'+(j.nota||'-');
+  } else {
+    txt='POST-TRADE '+j.fecha+' '+j.hora+'\nResultado: '+(j.resultado||'-')+' | USD: '+(j.usd||0)+'$'+'\nMAE: '+(j.mae||0)+'pts | MFE: '+(j.mfe||0)+'pts'+'\nEjecucion: '+(j.ejecucion||'-')+'\nEmociones: '+((j.emociones||[]).join(', ')||'-')+'\n\nAprendizaje:\n'+(j.aprendizaje||'-')+'\n\nDesvio:\n'+(j.desvio||'-');
+  }
+  if(confirm(txt+'\n\n¿Editar esta entrada?')){
+    editJournalEntry(id);
+  }
+}
+
+function editJournalEntry(id){
+  const j=journals.find(x=>x.id===id);
+  if(!j)return;
+  editingJournalId=id;
+  if(j.tipo==='pre'){
+    journalMode='pre';
+    render();
+    setTimeout(()=>{
+      document.getElementById('pF').value=j.fecha;
+      document.getElementById('pH').value=j.hora;
+      document.getElementById('pD').value=j.dir||'Long';
+      document.getElementById('pE').value=j.entrada||'';
+      document.getElementById('pC').value=j.cuenta||'LucidFlex Eval';
+      document.getElementById('pB').value=j.banda||'elite';
+      document.getElementById('pN').value=j.nota||'';
+      conf=[j.c1,j.c2,j.c3,j.c4,j.c5];
+      emoPre=new Set(j.emociones||[]);
+      render();
+      setTimeout(()=>{
+        document.getElementById('pF').value=j.fecha;
+        document.getElementById('pH').value=j.hora;
+        document.getElementById('pD').value=j.dir||'Long';
+        document.getElementById('pE').value=j.entrada||'';
+        document.getElementById('pC').value=j.cuenta||'LucidFlex Eval';
+        document.getElementById('pB').value=j.banda||'elite';
+        document.getElementById('pN').value=j.nota||'';
+      },50);
+    },50);
+  } else {
+    journalMode='post';
+    render();
+    setTimeout(()=>{
+      document.getElementById('ptF').value=j.fecha;
+      document.getElementById('ptH').value=j.hora||'';
+      document.getElementById('ptR').value=j.resultado||'Target';
+      document.getElementById('ptMAE').value=j.mae||0;
+      document.getElementById('ptMFE').value=j.mfe||0;
+      document.getElementById('ptUSD').value=j.usd||0;
+      document.getElementById('ptEj').value=j.ejecucion||'si';
+      document.getElementById('ptDes').value=j.desvio||'';
+      document.getElementById('ptAp').value=j.aprendizaje||'';
+      document.getElementById('ptRep').value=j.repeat||'si';
+      document.getElementById('ptN').value=j.notas||'';
+      emoPost=new Set(j.emociones||[]);
+      render();
+      setTimeout(()=>{
+        document.getElementById('ptF').value=j.fecha;
+        document.getElementById('ptH').value=j.hora||'';
+        document.getElementById('ptR').value=j.resultado||'Target';
+        document.getElementById('ptMAE').value=j.mae||0;
+        document.getElementById('ptMFE').value=j.mfe||0;
+        document.getElementById('ptUSD').value=j.usd||0;
+        document.getElementById('ptEj').value=j.ejecucion||'si';
+        document.getElementById('ptDes').value=j.desvio||'';
+        document.getElementById('ptAp').value=j.aprendizaje||'';
+        document.getElementById('ptRep').value=j.repeat||'si';
+        document.getElementById('ptN').value=j.notas||'';
+      },50);
+    },50);
+  }
+}
+function delJournal(id){
+  if(!confirm('Eliminar esta entrada del journal?'))return;
+  journals=journals.filter(j=>j.id!==id);
+  saveLS(JOURNAL_KEY,journals);
+  render();
+}
+
+function exportJ(){
+  const text=journals.map(j=>j.tipo==='pre'?
+    `=== PRE ${j.fecha} ${j.hora} ===\nScore: ${j.score}/5 | Dir: ${j.dir} | Banda: ${j.banda}\nEmociones: ${(j.emociones||[]).join(', ')}\nNota: ${j.nota||'—'}\n`:
+    `=== POST ${j.fecha} ${j.hora} ===\nResultado: ${j.resultado} | USD: ${j.usd}$ | MAE: ${j.mae}pts\nEjecución: ${j.ejecucion}\nAprendizaje: ${j.aprendizaje||'—'}\nDesvío: ${j.desvio||'—'}\n`
+  ).join('\n');
+  const blob=new Blob([text],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mnq_journal.txt';a.click();
+}
+
+render();
+setInterval(()=>{const el=document.getElementById('livePrice');if(el)el.textContent=Number((29400+Math.random()*400).toFixed(0)).toLocaleString()},3000);
+</script>
+</body>
+</html>
